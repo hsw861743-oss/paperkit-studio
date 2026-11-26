@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>PaperKit Studio — Stage Template</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #141414; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script src="paperkit_v35hybrid.js"></script>
+<script src="scenes.js"></script>
+<script>
+(async function () {
+try {
+  const canvas = document.getElementById("stage");
+  const stage = new PKP.OpticalStage(canvas);
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  // Register episode cutouts, archival plates, 2.5D dioramas, and newspaper textures here:
+  await PKP.loadImages({
+    news1: "../assets/textures/news_1.jpg",
+    news2: "../assets/textures/news_2.jpg",
+  });
+
+  const tl = await fetch("../audio/timeline.json").then((r) => r.json());
+  const scenes = tl.scenes;
+  const captions = tl.captions;
+
+  function findScene(t) {
+    for (let i = 0; i < scenes.length; i++) {
+      if (t >= scenes[i].start && t < scenes[i].end) return { sc: scenes[i], idx: i };
+    }
+    return t < scenes[0].start ? { sc: scenes[0], idx: 0 } : { sc: scenes[scenes.length - 1], idx: scenes.length - 1 };
+  }
+
+  function findCaption(t) {
+    for (let i = 0; i < captions.length; i++) {
+      if (t >= captions[i].start && t <= captions[i].end) return captions[i].text;
+    }
+    return "";
+  }
+
+  window.renderAt = function (t) {
+    const { sc, idx } = findScene(t);
+    const fn = window.EPISODE_SCENES[sc.id];
+    const dur = sc.duration;
+    const beats = sc.beats || [0.2, dur * 0.34, dur * 0.67];
+    const beatEnds = sc.beatEnds || [dur * 0.31, dur * 0.64, dur * 0.96];
+
+    stage.renderFrame(t, (layers, ts) => {
+      const ltSub = Math.max(0, ts - sc.start);
+      return fn ? fn(layers, ts, ltSub, dur, beats, beatEnds) : {};
+    }, { fps: tl.fps || 30 });
+
+    const lt = Math.max(0, t - sc.start);
+    if (idx > 0 && lt < 0.42) {
+      PKP.drawTransition(ctx, lt / 0.42, idx, 2026 + idx * 17);
+    }
+
+    PKP.drawFilmDust(ctx, t);
+    PKP.drawSubtitle(ctx, findCaption(t));
+  };
+
+  window.getFrameDataUrl = function (t, quality = 0.90) {
+    window.renderAt(t);
+    return canvas.toDataURL("image/jpeg", quality);
+  };
+
+  window.renderAt(0.8);
+  window.__READY = true;
+} catch (e) {
+  window.__ERR = String((e && e.stack) || e);
+}
+})();
+</script>
+</body>
+</html>

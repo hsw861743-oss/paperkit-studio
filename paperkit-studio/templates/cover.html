@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>PaperKit Studio — Dual Cover Template (16:9 & 4:3, Watermark-Free)</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #141414; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="paperkit_v35hybrid.js"></script>
+<script>
+(async function () {
+try {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("mode") || "16x9";
+  const W = mode === "4x3" ? 1600 : 1920;
+  const H = mode === "4x3" ? 1200 : 1080;
+  document.documentElement.style.width = W + "px";
+  document.documentElement.style.height = H + "px";
+  document.body.style.width = W + "px";
+  document.body.style.height = H + "px";
+
+  const canvas = document.getElementById("c");
+  canvas.width = W; canvas.height = H;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  const ctx = canvas.getContext("2d", { alpha: false });
+  PKP.initTextures(ctx);
+
+  await PKP.loadImages({
+    news1: "../assets/textures/news_1.jpg",
+    news2: "../assets/textures/news_2.jpg",
+  });
+
+  ctx.drawImage(PKP.Textures.bg, -60, -40, W + 120, H + 80);
+  PKP.drawPaperParticles(ctx, 2.0, { count: 14, mode: "float", seed: 707 });
+
+  const g = ctx.createRadialGradient(W * 0.60, H * 0.46, 90, W * 0.56, H * 0.50, W * 0.72);
+  g.addColorStop(0, "rgba(242,183,8,0.22)");
+  g.addColorStop(1, "rgba(0,0,0,0.68)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  if (mode === "16x9") {
+    PKP.drawTornBadge(ctx, 360, 155, "EPISODE TAGLINE", { size: 40, fill: "gold", rot: -0.02, padX: 32, padY: 13, seed: 12 });
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.88)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+    ctx.font = '900 120px "Noto Serif SC", "Impact", serif';
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#F8F3E6"; ctx.fillText("主标题第一行", 84, 340);
+    ctx.fillStyle = "#F2B705"; ctx.fillText("核心爆点数字", 84, 488);
+    ctx.restore();
+    PKP.drawInkUnderline(ctx, 90, 560, 780, 1.0, { color: "#F2B705", width: 14 });
+    PKP.drawTornBadge(ctx, 420, 680, "核心悬念副标题", { size: 40, fill: "cream", textColor: "#181715", rot: -0.015, seed: 33 });
+    PKP.drawTornBadge(ctx, 390, 830, "重磅结论印章！", { size: 46, fill: "crimson", rot: 0.02, seed: 44 });
+  } else {
+    PKP.drawTornBadge(ctx, 365, 118, "EPISODE TAGLINE", { size: 40, fill: "gold", rot: -0.02, padX: 30, padY: 12, seed: 12 });
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.88)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+    ctx.font = '900 116px "Noto Serif SC", "Impact", serif';
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#F8F3E6"; ctx.fillText("主标题第一行", 74, 265);
+    ctx.fillStyle = "#F2B705"; ctx.fillText("核心爆点数字", 74, 402);
+    ctx.restore();
+    PKP.drawInkUnderline(ctx, 80, 472, 760, 1.0, { color: "#F2B705", width: 14 });
+    PKP.drawTornBadge(ctx, 430, 562, "核心悬念副标题", { size: 38, fill: "cream", textColor: "#181715", rot: -0.015, seed: 33 });
+    PKP.drawTornBadge(ctx, 1190, 520, "重磅结论印章！", { size: 38, fill: "crimson", rot: 0.025, seed: 44 });
+  }
+
+  PKP.drawFilmDust(ctx, 1.6);
+  window.getCoverPng = () => canvas.toDataURL("image/png");
+  window.__READY = true;
+} catch (e) {
+  window.__ERR = String((e && e.stack) || e);
+}
+})();
+</script>
+</body>
+</html>
